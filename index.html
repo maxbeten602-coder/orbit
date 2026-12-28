@@ -3,302 +3,396 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Orbit — NFT Cases</title>
+  <title>Orbit</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #0a0014;
-      --purple: #7b2cbf;
-      --violet: #9d4edd;
-      --neon: #c77dff;
-      --accent: #e0aaff;
-      --card: rgba(30, 10, 50, 0.7);
-      --text: #f0e6ff;
+      --bg: #05000c;
+      --card: #120820;
+      --purple: #8b2fc9;
+      --violet: #a855f7;
+      --neon: #d8b4fe;
+      --accent: #f0abfc;
+      --gold: #fbbf24;
+      --text: #f5f0ff;
+      --muted: #a78bfa;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(ellipse at center, #1a0033 0%, #0a0014 70%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       min-height: 100dvh;
       overflow-x: hidden;
-      padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+      padding-bottom: 70px;
     }
-    .stars {
-      position: fixed; inset: 0; pointer-events: none; z-index: 0;
-      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="10" cy="20" r="0.5" fill="white"/><circle cx="50" cy="60" r="0.8" fill="%23c77dff"/><circle cx="80" cy="30" r="0.4" fill="white"/></svg>') repeat;
-      opacity: 0.4;
-      animation: twinkle 8s infinite;
-    }
-    @keyframes twinkle { 0%,100% { opacity: 0.3; } 50% { opacity: 0.6; } }
-    header {
+    .stars { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, var(--neon), transparent), radial-gradient(1.5px 1.5px at 40% 80%, #fff, transparent); background-size: 200px 200px; opacity: 0.5; z-index: 0; }
+    .header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 0; position: relative; z-index: 10;
+      padding: 12px 16px; position: relative; z-index: 10;
+      background: linear-gradient(to bottom, rgba(5,0,12,0.9), transparent);
     }
-    .logo { display: flex; align-items: center; gap: 10px; }
-    .logo img { width: 42px; height: 42px; border-radius: 50%; box-shadow: 0 0 15px var(--neon); }
-    .logo h1 { font-size: 22px; background: linear-gradient(90deg, var(--neon), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .balance {
-      background: var(--card); backdrop-filter: blur(10px);
-      padding: 6px 14px; border-radius: 20px; border: 1px solid var(--violet);
-      font-weight: 600; font-size: 14px;
+    .user { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--violet)); display: flex; align-items: center; justify-content: center; font-weight: 700; box-shadow: 0 0 12px var(--purple); }
+    .username { font-size: 14px; font-weight: 600; }
+    .level-badge { font-size: 11px; background: var(--card); padding: 2px 8px; border-radius: 10px; color: var(--gold); }
+    .balance-box {
+      background: var(--card); border: 1px solid rgba(168,85,247,0.4);
+      padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-weight: 700;
     }
-    nav {
-      display: flex; gap: 6px; margin: 10px 0 16px; position: relative; z-index: 10;
-      overflow-x: auto; padding-bottom: 4px;
-    }
-    nav button {
-      flex: 1; min-width: 70px; background: var(--card); border: 1px solid transparent;
-      color: var(--text); padding: 10px 8px; border-radius: 12px; font-size: 13px; cursor: pointer;
-      transition: all 0.2s;
-    }
-    nav button.active {
-      background: linear-gradient(135deg, var(--purple), var(--violet));
-      border-color: var(--neon); box-shadow: 0 0 12px rgba(199, 125, 255, 0.5);
-    }
-    .section { display: none; position: relative; z-index: 5; }
+    .content { padding: 0 16px 20px; position: relative; z-index: 5; }
+    .section { display: none; }
     .section.active { display: block; }
-    .cases-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 12px;
+    .banner {
+      background: linear-gradient(135deg, #4c1d95, #7c3aed);
+      border-radius: 20px; padding: 18px; margin: 12px 0; position: relative; overflow: hidden;
+      border: 1px solid var(--violet);
     }
-    .case-card {
-      background: var(--card); border-radius: 16px; padding: 12px; text-align: center;
-      border: 1px solid rgba(157, 78, 221, 0.4); cursor: pointer; transition: transform 0.2s;
-    }
-    .case-card:hover { transform: translateY(-4px); border-color: var(--neon); }
-    .case-card img { width: 80px; height: 80px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
-    .case-card h3 { font-size: 14px; margin-bottom: 4px; }
-    .price { color: var(--accent); font-weight: 700; font-size: 15px; }
-    .odds { font-size: 11px; opacity: 0.7; margin-top: 4px; }
-    .inventory {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px;
-    }
-    .nft-item {
-      background: var(--card); border-radius: 12px; padding: 8px; text-align: center;
-      border: 1px solid rgba(157, 78, 221, 0.3);
-    }
-    .nft-item img { width: 70px; height: 70px; object-fit: cover; border-radius: 8px; }
-    .nft-item .name { font-size: 12px; margin-top: 4px; }
-    .nft-item .rarity { font-size: 10px; color: var(--neon); }
-    .open-modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100;
-      display: none; align-items: center; justify-content: center; flex-direction: column;
-    }
-    .open-modal.show { display: flex; }
-    .spinner {
-      width: 120px; height: 120px; border-radius: 50%;
-      border: 6px solid var(--purple); border-top-color: var(--neon);
-      animation: spin 0.8s linear infinite; margin-bottom: 20px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .result { text-align: center; display: none; }
-    .result.show { display: block; }
-    .result img { width: 160px; height: 160px; border-radius: 20px; box-shadow: 0 0 30px var(--neon); margin: 10px 0; }
+    .banner h2 { font-size: 22px; margin-bottom: 4px; }
+    .banner p { font-size: 13px; opacity: 0.9; margin-bottom: 12px; }
     .btn {
       background: linear-gradient(135deg, var(--purple), var(--violet));
-      color: white; border: none; padding: 12px 24px; border-radius: 12px;
-      font-weight: 600; cursor: pointer; margin-top: 10px;
-      box-shadow: 0 4px 15px rgba(123, 44, 191, 0.5);
+      color: white; border: none; padding: 12px 20px; border-radius: 14px;
+      font-weight: 700; font-size: 15px; cursor: pointer; width: 100%;
+      box-shadow: 0 4px 20px rgba(139,47,201,0.4);
     }
-    .upgrade-area { text-align: center; padding: 20px; }
-    footer { text-align: center; font-size: 11px; opacity: 0.5; margin-top: 20px; padding-bottom: 10px; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--violet); }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1a0a00; }
+    .btn:active { transform: scale(0.98); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 12px;
+      border: 1px solid rgba(168,85,247,0.25);
+    }
+    .card img { width: 100%; height: 90px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
+    .cases-scroll { display: flex; gap: 12px; overflow-x: auto; padding: 8px 0 16px; scrollbar-width: none; }
+    .cases-scroll::-webkit-scrollbar { display: none; }
+    .case-mini { min-width: 130px; background: var(--card); border-radius: 16px; padding: 10px; text-align: center; border: 1px solid rgba(168,85,247,0.3); }
+    .case-mini img { width: 70px; height: 70px; border-radius: 12px; margin-bottom: 6px; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+      background: rgba(10,5,20,0.95); backdrop-filter: blur(12px);
+      display: flex; justify-content: space-around; align-items: center;
+      border-top: 1px solid rgba(168,85,247,0.3); z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted); font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    .nav button.active { color: var(--neon); }
+    .nav button span { font-size: 20px; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200;
+      display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
+    }
+    .modal.show { display: flex; }
+    .nft-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .nft { background: var(--card); border-radius: 12px; padding: 6px; text-align: center; font-size: 11px; }
+    .nft img { width: 100%; height: 60px; object-fit: cover; border-radius: 8px; }
+    .profile-stats { display: flex; gap: 8px; margin: 12px 0; }
+    .stat { flex: 1; background: var(--card); padding: 10px; border-radius: 12px; text-align: center; }
+    .deposit-options { display: flex; gap: 10px; margin: 12px 0; }
+    .deposit-options .btn { flex: 1; }
+    .task { display: flex; align-items: center; justify-content: space-between; background: var(--card); padding: 12px; border-radius: 14px; margin: 8px 0; }
+    .warning { font-size: 12px; color: #f87171; margin-top: 6px; text-align: center; }
   </style>
 </head>
 <body>
   <div class="stars"></div>
-  <header>
-    <div class="logo">
-      <img src="assets/logo.jpg" alt="Orbit">
-      <h1>Orbit</h1>
+
+  <div class="header">
+    <div class="user">
+      <div class="avatar" id="avatar">O</div>
+      <div>
+        <div class="username" id="username">Orbit User</div>
+        <div class="level-badge">Уровень 3</div>
+      </div>
     </div>
-    <div class="balance">★ <span id="balance">1250</span></div>
-  </header>
-
-  <nav>
-    <button class="active" data-tab="cases">Кейсы</button>
-    <button data-tab="inventory">Инвентарь</button>
-    <button data-tab="upgrade">Апгрейд</button>
-    <button data-tab="daily">Бонус</button>
-  </nav>
-
-  <div id="cases" class="section active">
-    <div class="cases-grid" id="cases-list"></div>
-  </div>
-
-  <div id="inventory" class="section">
-    <div class="inventory" id="inv-list"></div>
-  </div>
-
-  <div id="upgrade" class="section">
-    <div class="upgrade-area">
-      <h2>Апгрейд NFT</h2>
-      <p style="margin:10px 0; opacity:0.8;">Выбери NFT из инвентаря и цель. Шанс виден до ставки.</p>
-      <div id="upgrade-ui">Скоро полный функционал</div>
+    <div class="balance-box">
+      ★ <span id="balance">2500</span>
     </div>
   </div>
 
-  <div id="daily" class="section">
-    <div style="text-align:center; padding:30px 10px;">
-      <h2>Ежедневный кейс</h2>
-      <img src="assets/case.jpg" style="width:140px; height:140px; border-radius:20px; margin:15px 0; box-shadow:0 0 25px var(--neon);">
-      <p>Бесплатный кейс каждые 24 часа</p>
-      <button class="btn" id="daily-btn">Открыть бесплатно</button>
-      <p id="daily-status" style="margin-top:10px; font-size:13px; opacity:0.7;"></p>
+  <div class="content">
+    <!-- Игры -->
+    <div id="games" class="section active">
+      <div class="banner">
+        <h2>АПГРЕЙД</h2>
+        <p>Прокачай подарок и сорви джекпот</p>
+        <button class="btn" onclick="showTab('upgrade')">Улучшить</button>
+      </div>
+      <h3 style="margin: 8px 0 12px;">Наш топ</h3>
+      <div class="grid-2">
+        <div class="card"><img src="assets/nft_plush.jpg"><div>Plush Orbit</div></div>
+        <div class="card"><img src="assets/nft_crystal.jpg"><div>Cosmic Crystal</div></div>
+      </div>
+    </div>
+
+    <!-- Кейсы -->
+    <div id="cases" class="section">
+      <div style="display:flex; gap:8px; margin-bottom:12px; overflow-x:auto;">
+        <button class="btn" style="width:auto; padding:8px 16px;">Все</button>
+        <button class="btn btn-outline" style="width:auto; padding:8px 16px;">Бесплатные</button>
+        <button class="btn btn-outline" style="width:auto; padding:8px 16px;">Популярные</button>
+      </div>
+      <h3 style="margin:16px 0 8px;">Бесплатные</h3>
+      <div class="cases-scroll" id="free-cases"></div>
+      <h3 style="margin:16px 0 8px;">Популярное</h3>
+      <div class="cases-scroll" id="popular-cases"></div>
+    </div>
+
+    <!-- Бонусы -->
+    <div id="bonuses" class="section">
+      <h2 style="margin-bottom:12px;">Бонусы</h2>
+      <div class="task">
+        <div><div style="font-weight:600;">Ежедневный кейс</div><div style="font-size:12px; color:var(--muted);">Раз в 24 часа</div></div>
+        <button class="btn" style="width:auto; padding:8px 14px;" id="daily-btn">Забрать</button>
+      </div>
+      <div class="task">
+        <div><div style="font-weight:600;">Добавь @orbit в имя</div><div style="font-size:12px; color:var(--muted);">+10 ★ каждый день</div></div>
+        <button class="btn btn-outline" style="width:auto; padding:8px 14px;">Проверить</button>
+      </div>
+      <div class="task">
+        <div><div style="font-weight:600;">Подпишись на канал</div><div style="font-size:12px; color:var(--muted);">До 4 ★</div></div>
+        <button class="btn btn-outline" style="width:auto; padding:8px 14px;">Голосовать</button>
+      </div>
+    </div>
+
+    <!-- Профиль -->
+    <div id="profile" class="section">
+      <div style="text-align:center; margin:10px 0;">
+        <div class="avatar" style="width:70px; height:70px; font-size:28px; margin:0 auto 8px;">O</div>
+        <div style="font-size:18px; font-weight:700;" id="profile-name">Orbit User</div>
+        <div class="level-badge" style="display:inline-block; margin-top:4px;">Адмирал · уровень 6</div>
+      </div>
+      <div style="text-align:center; font-size:28px; font-weight:800; margin:12px 0;">★ <span id="profile-balance">2500</span></div>
+      <div class="deposit-options">
+        <button class="btn btn-gold" onclick="openDeposit('stars')">Пополнить ★</button>
+        <button class="btn" onclick="openDeposit('ton')">Пополнить TON</button>
+      </div>
+      <button class="btn btn-outline" style="margin-bottom:12px;" onclick="openWithdraw()">Вывести подарки</button>
+      <div class="profile-stats">
+        <div class="stat"><div style="font-size:18px; font-weight:700;">0</div><div style="font-size:11px;">Рефералов</div></div>
+        <div class="stat"><div style="font-size:18px; font-weight:700;" id="deposited">0</div><div style="font-size:11px;">★ внесено</div></div>
+      </div>
+      <h3 style="margin:16px 0 8px;">Склад</h3>
+      <div id="inventory-list" class="nft-grid"></div>
+    </div>
+
+    <!-- Upgrade (sub) -->
+    <div id="upgrade" class="section">
+      <h2>Апгрейд</h2>
+      <p style="margin:8px 0 16px; color:var(--muted);">Выбери NFT и цель. Шанс показывается до ставки.</p>
+      <div class="card" style="text-align:center; padding:30px;">
+        <img src="assets/nft_crystal.jpg" style="width:120px; height:120px; border-radius:16px; margin-bottom:12px;">
+        <div>Выбери предмет из инвентаря</div>
+        <button class="btn" style="margin-top:16px;">Выбрать NFT</button>
+      </div>
     </div>
   </div>
 
-  <div class="open-modal" id="modal">
-    <div class="spinner" id="spinner"></div>
-    <div class="result" id="result">
-      <h2>Выпало!</h2>
-      <img id="result-img" src="" alt="">
-      <h3 id="result-name"></h3>
-      <p id="result-rarity"></p>
-      <button class="btn" id="close-result">Забрать</button>
+  <div class="nav">
+    <button class="active" data-tab="games"><span>🎮</span>Игры</button>
+    <button data-tab="cases"><span>📦</span>Кейсы</button>
+    <button data-tab="bonuses"><span>🎁</span>Бонусы</button>
+    <button data-tab="profile"><span>👤</span>Профиль</button>
+  </div>
+
+  <!-- Deposit Modal -->
+  <div class="modal" id="deposit-modal">
+    <div class="card" style="max-width:340px; width:100%; text-align:center;">
+      <h3 id="deposit-title">Пополнение</h3>
+      <div id="deposit-content" style="margin:16px 0;"></div>
+      <button class="btn" onclick="closeModal()">Закрыть</button>
     </div>
   </div>
 
-  <footer>Orbit Mini App • Purple Cosmic Edition</footer>
+  <!-- Case Open Modal -->
+  <div class="modal" id="case-modal">
+    <div style="text-align:center;">
+      <div id="case-spinner" style="width:100px; height:100px; border:6px solid var(--purple); border-top-color:var(--neon); border-radius:50%; animation:spin 0.7s linear infinite; margin:0 auto 16px;"></div>
+      <div id="case-result" style="display:none;">
+        <img id="result-img" style="width:140px; height:140px; border-radius:20px; box-shadow:0 0 30px var(--violet);">
+        <h3 id="result-name" style="margin:10px 0;"></h3>
+        <div id="result-value"></div>
+        <button class="btn" style="margin-top:16px;" onclick="closeCaseModal()">Забрать</button>
+      </div>
+    </div>
+  </div>
+
+  <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
 
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
-      if (tg.requestFullscreen) {
-        try { tg.requestFullscreen(); } catch(e) {}
+      if (typeof tg.requestFullscreen === 'function') tg.requestFullscreen();
+      tg.setHeaderColor('#05000c');
+      tg.setBackgroundColor('#05000c');
+      const user = tg.initDataUnsafe?.user;
+      if (user) {
+        document.getElementById('username').textContent = user.first_name || 'Orbit';
+        document.getElementById('profile-name').textContent = (user.first_name || '') + ' ' + (user.last_name || '');
+        document.getElementById('avatar').textContent = (user.first_name || 'O')[0].toUpperCase();
       }
-      tg.setHeaderColor('#0a0014');
-      tg.setBackgroundColor('#0a0014');
     }
 
-    // Demo data
-    const cases = [
-      { id: 1, name: "Космический", price: 50, img: "assets/case.jpg", odds: "Common 60% • Rare 30% • Epic 10%" },
-      { id: 2, name: "Фиолетовый", price: 150, img: "assets/case.jpg", odds: "Rare 50% • Epic 35% • Legendary 15%" },
-      { id: 3, name: "Орбитальный", price: 500, img: "assets/case.jpg", odds: "Epic 40% • Legendary 45% • Mythic 15%" },
-      { id: 4, name: "Бесплатный", price: 0, img: "assets/case.jpg", odds: "Daily free" }
-    ];
-
-    const nfts = [
-      { id: 1, name: "Cosmic Crystal", rarity: "Legendary", img: "assets/nft_crystal.jpg", value: 800 },
-      { id: 2, name: "Purple Pepe", rarity: "Epic", img: "assets/nft_plush.jpg", value: 350 },
-      { id: 3, name: "Orbit Ring", rarity: "Rare", img: "assets/nft_ring.jpg", value: 180 }
-    ];
-
-    let balance = parseInt(localStorage.getItem('orbit_balance') || '1250');
+    let balance = parseInt(localStorage.getItem('orbit_bal') || '2500');
+    let depositedStars = parseInt(localStorage.getItem('orbit_dep') || '0');
     let inventory = JSON.parse(localStorage.getItem('orbit_inv') || '[]');
-    let lastDaily = parseInt(localStorage.getItem('orbit_daily') || '0');
 
-    function updateBalance() {
-      document.getElementById('balance').textContent = balance;
-      localStorage.setItem('orbit_balance', balance);
+    function save() {
+      localStorage.setItem('orbit_bal', balance);
+      localStorage.setItem('orbit_dep', depositedStars);
+      localStorage.setItem('orbit_inv', JSON.stringify(inventory));
+      updateUI();
     }
-    updateBalance();
+
+    function updateUI() {
+      document.getElementById('balance').textContent = balance;
+      document.getElementById('profile-balance').textContent = balance;
+      document.getElementById('deposited').textContent = depositedStars;
+      renderInventory();
+    }
+
+    const casesData = [
+      { id: 1, name: "Космический", price: 50, free: false, img: "assets/case_premium.jpg" },
+      { id: 2, name: "Фиолетовый", price: 150, free: false, img: "assets/case.jpg" },
+      { id: 3, name: "Орбита", price: 500, free: false, img: "assets/case_premium.jpg" },
+      { id: 4, name: "Daily", price: 0, free: true, img: "assets/case.jpg" }
+    ];
+
+    const nftPool = [
+      { name: "Cosmic Crystal", value: 450, img: "assets/nft_crystal.jpg", rarity: "Legendary" },
+      { name: "Purple Pepe", value: 220, img: "assets/nft_plush.jpg", rarity: "Epic" },
+      { name: "Orbit Ring", value: 90, img: "assets/nft_ring.jpg", rarity: "Rare" },
+      { name: "Star Dust", value: 30, img: "assets/nft_crystal.jpg", rarity: "Common" }
+    ];
 
     function renderCases() {
-      const list = document.getElementById('cases-list');
-      list.innerHTML = cases.map(c => `
-        <div class="case-card" onclick="openCase(${c.id})">
-          <img src="${c.img}" alt="${c.name}">
-          <h3>${c.name}</h3>
-          <div class="price">${c.price === 0 ? 'FREE' : '★ ' + c.price}</div>
-          <div class="odds">${c.odds}</div>
-        </div>
-      `).join('');
+      const free = casesData.filter(c => c.free);
+      const pop = casesData.filter(c => !c.free);
+      document.getElementById('free-cases').innerHTML = free.map(c => caseCard(c)).join('');
+      document.getElementById('popular-cases').innerHTML = pop.map(c => caseCard(c)).join('');
+    }
+
+    function caseCard(c) {
+      return `<div class="case-mini" onclick="openCase(${c.id})">
+        <img src="${c.img}">
+        <div style="font-weight:600; font-size:13px;">${c.name}</div>
+        <div style="color:var(--gold); font-size:13px;">${c.price === 0 ? 'FREE' : '★'+c.price}</div>
+      </div>`;
     }
     renderCases();
 
-    function renderInv() {
-      const list = document.getElementById('inv-list');
-      if (inventory.length === 0) {
-        list.innerHTML = '<p style="grid-column:1/-1; text-align:center; opacity:0.6; padding:40px;">Инвентарь пуст. Открой кейсы!</p>';
+    function renderInventory() {
+      const el = document.getElementById('inventory-list');
+      if (!inventory.length) {
+        el.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px; color:var(--muted);">Инвентарь пуст</div>';
         return;
       }
-      list.innerHTML = inventory.map(item => `
-        <div class="nft-item">
-          <img src="${item.img}" alt="${item.name}">
-          <div class="name">${item.name}</div>
-          <div class="rarity">${item.rarity}</div>
+      el.innerHTML = inventory.map(i => `
+        <div class="nft">
+          <img src="${i.img}">
+          <div>${i.name}</div>
+          <div style="color:var(--gold);">★${i.value}</div>
         </div>
       `).join('');
     }
-    renderInv();
 
     function openCase(id) {
-      const c = cases.find(x => x.id === id);
-      if (c.price > 0 && balance < c.price) {
-        alert('Недостаточно баланса!');
-        return;
-      }
-      if (c.price > 0) {
-        balance -= c.price;
-        updateBalance();
-      }
-      document.getElementById('modal').classList.add('show');
-      document.getElementById('spinner').style.display = 'block';
-      document.getElementById('result').classList.remove('show');
-
+      const c = casesData.find(x => x.id === id);
+      if (c.price > 0 && balance < c.price) { alert('Недостаточно звёзд'); return; }
+      if (c.price > 0) { balance -= c.price; save(); }
+      document.getElementById('case-modal').classList.add('show');
+      document.getElementById('case-spinner').style.display = 'block';
+      document.getElementById('case-result').style.display = 'none';
       setTimeout(() => {
-        const drop = nfts[Math.floor(Math.random() * nfts.length)];
-        document.getElementById('spinner').style.display = 'none';
+        const drop = nftPool[Math.floor(Math.random() * nftPool.length)];
+        inventory.push(drop);
+        save();
+        document.getElementById('case-spinner').style.display = 'none';
         document.getElementById('result-img').src = drop.img;
         document.getElementById('result-name').textContent = drop.name;
-        document.getElementById('result-rarity').textContent = drop.rarity + ' • ★' + drop.value;
-        document.getElementById('result').classList.add('show');
-        inventory.push(drop);
-        localStorage.setItem('orbit_inv', JSON.stringify(inventory));
-        renderInv();
-      }, 1800);
+        document.getElementById('result-value').textContent = drop.rarity + ' • ★' + drop.value;
+        document.getElementById('case-result').style.display = 'block';
+      }, 1600);
     }
 
-    document.getElementById('close-result').onclick = () => {
-      document.getElementById('modal').classList.remove('show');
-    };
+    function closeCaseModal() {
+      document.getElementById('case-modal').classList.remove('show');
+    }
 
-    // Tabs
-    document.querySelectorAll('nav button').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-      };
+    function openDeposit(type) {
+      const modal = document.getElementById('deposit-modal');
+      const content = document.getElementById('deposit-content');
+      document.getElementById('deposit-title').textContent = type === 'stars' ? 'Пополнение Stars' : 'Пополнение TON';
+      if (type === 'stars') {
+        content.innerHTML = `
+          <p>Оплата через Telegram Stars</p>
+          <input type="number" id="stars-amount" value="100" style="width:100%; padding:10px; margin:12px 0; border-radius:10px; border:1px solid var(--violet); background:var(--bg); color:white;">
+          <button class="btn" onclick="simulateStars()">Оплатить Stars</button>
+          <div style="font-size:12px; margin-top:8px; color:var(--muted);">В реальном боте используется invoice Stars</div>
+        `;
+      } else {
+        content.innerHTML = `
+          <p>Подключи кошелёк TON</p>
+          <div style="background:var(--bg); padding:12px; border-radius:10px; margin:12px 0; font-family:monospace; font-size:13px;">nexvenmarket.ton</div>
+          <button class="btn" onclick="connectWallet()">Подключить кошелёк</button>
+          <div style="font-size:12px; margin-top:8px; color:var(--muted);">Средства приходят на указанный адрес</div>
+        `;
+      }
+      modal.classList.add('show');
+    }
+
+    function simulateStars() {
+      const amount = parseInt(document.getElementById('stars-amount')?.value || 100);
+      balance += amount;
+      depositedStars += amount;
+      save();
+      closeModal();
+      alert('Зачислено ★' + amount);
+    }
+
+    function connectWallet() {
+      alert('В демо: кошелёк подключён. В продакшене — TonConnect. Адрес получателя: nexvenmarket.ton');
+      closeModal();
+    }
+
+    function openWithdraw() {
+      if (depositedStars < 100) {
+        alert('Для вывода нужно пополнить минимум 100 Stars');
+        return;
+      }
+      const eligible = inventory.filter(i => i.value >= 100);
+      if (!eligible.length) {
+        alert('Нет подарков от 100 Stars для вывода');
+        return;
+      }
+      alert('Доступно к выводу: ' + eligible.map(e => e.name).join(', ') + '\n(В реальном боте — вывод на аккаунт)');
+    }
+
+    function closeModal() {
+      document.getElementById('deposit-modal').classList.remove('show');
+    }
+
+    function showTab(tab) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(tab).classList.add('active');
+      document.querySelector(`[data-tab="${tab}"]`)?.classList.add('active');
+    }
+
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.onclick = () => showTab(btn.dataset.tab);
     });
 
-    // Daily
-    function checkDaily() {
-      const now = Date.now();
-      const canOpen = now - lastDaily > 24 * 60 * 60 * 1000;
-      const status = document.getElementById('daily-status');
-      const btn = document.getElementById('daily-btn');
-      if (canOpen) {
-        status.textContent = 'Доступно!';
-        btn.disabled = false;
-      } else {
-        const left = 24 * 60 * 60 * 1000 - (now - lastDaily);
-        const h = Math.floor(left / 3600000);
-        const m = Math.floor((left % 3600000) / 60000);
-        status.textContent = `Следующий через ${h}ч ${m}м`;
-        btn.disabled = true;
-      }
-    }
-    checkDaily();
-    document.getElementById('daily-btn').onclick = () => {
-      lastDaily = Date.now();
-      localStorage.setItem('orbit_daily', lastDaily);
-      openCase(4);
-      checkDaily();
-    };
+    document.getElementById('daily-btn').onclick = () => openCase(4);
 
-    // Haptic if available
-    if (tg && tg.HapticFeedback) {
-      document.querySelectorAll('.case-card, .btn').forEach(el => {
-        el.addEventListener('click', () => tg.HapticFeedback.impactOccurred('medium'));
-      });
-    }
+    updateUI();
   </script>
 </body>
 </html>
