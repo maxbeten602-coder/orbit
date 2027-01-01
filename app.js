@@ -3,8 +3,8 @@
   tg.ready();
   tg.expand();
   try {
-    tg.setHeaderColor("#07080c");
-    tg.setBackgroundColor("#07080c");
+    tg.setHeaderColor("#050a14");
+    tg.setBackgroundColor("#050a14");
   } catch (_) {}
 
   const SHOP = window.SHOP || { countries: {}, adminIds: [], promos: {} };
@@ -31,7 +31,7 @@
   function setBalance(v) {
     balance = Math.max(0, parseInt(v, 10) || 0);
     const el = $("balanceVal");
-    if (el) el.textContent = balance + " ⭐";
+    if (el) el.textContent = balance;
     try {
       tg.CloudStorage?.setItem("qm_balance", String(balance));
     } catch (_) {}
@@ -60,6 +60,18 @@
       if (!err && val && balance === 0) setBalance(val);
     });
   } catch (_) {}
+
+  // 4) актуальные цены и наличие из ссылки бота: c=AR.139.5-BR.149.3
+  const stock = new URLSearchParams(window.location.search).get("c");
+  if (stock) {
+    const fresh = {};
+    stock.split("-").forEach((item) => {
+      const [code, price, available] = item.split(".");
+      const info = (SHOP.countries || {})[code];
+      if (info) fresh[code] = Object.assign(info, { price_stars: +price, available: +available });
+    });
+    SHOP.countries = fresh;
+  }
 
   if (isAdmin) show($("adminTab"));
 
@@ -92,23 +104,20 @@
       return;
     }
     entries.forEach(([code, info]) => {
-      const card = document.createElement("div");
-      card.className = "card";
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "sim" + (info.available > 0 ? "" : " sold");
       card.onclick = () => openDetail(code);
       const spOk = !info.has_spamblock;
       card.innerHTML =
-        '<div class="flag">' + info.flag + '</div>' +
-        '<div class="info">' +
-          '<div class="name">' + info.name + '</div>' +
-          '<div class="meta"><span>' + info.code + '</span>' +
-          '<span class="badge ' + (spOk ? "ok" : "warn") + '">' + (spOk ? "Без СП" : "С СП") + '</span></div>' +
-        '</div>' +
-        '<div class="right">' +
-          '<div class="price">' + info.price_stars + '⭐</div>' +
-          '<div class="stock ' + (info.available > 0 ? "" : "out") + '">' +
-            (info.available > 0 ? info.available + " шт" : "Нет") +
-          '</div>' +
-        '</div>';
+        '<span class="sim-top"><span class="sim-country">' + info.flag + ' ' + info.name + '</span>' +
+          '<span class="sim-chip" aria-hidden="true"></span></span>' +
+        '<span class="sim-number">' + info.code + ' <i>••• ••• ••</i></span>' +
+        '<span class="sim-bottom">' +
+          '<span class="badge ' + (spOk ? "ok" : "warn") + '">' + (spOk ? "Без спамблока" : "Со спамблоком") + '</span>' +
+          '<span class="stock">' + (info.available > 0 ? "в наличии " + info.available : "нет в наличии") + '</span>' +
+          '<span class="price">' + info.price_stars + ' ★</span>' +
+        '</span>';
       list.appendChild(card);
     });
   }
@@ -123,7 +132,7 @@
     $("dPrice").textContent = info.price_stars + "⭐";
     $("dAvail").textContent = String(info.available);
     $("dSp").textContent = info.has_spamblock ? "С СП" : "Без СП";
-    $("dSp").style.color = info.has_spamblock ? "#ef4444" : "#22c55e";
+    $("dSp").style.color = info.has_spamblock ? "#ff7a8a" : "#4be3a4";
     $("dDesc").textContent = info.description || "";
     const btn = $("buyBtn");
     if (info.available > 0) {

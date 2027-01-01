@@ -5,108 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>qm shop</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css" />
-  <style>
-    /* CRITICAL CSS — работает даже если style.css не загрузился */
-    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-    html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#07080c;color:#eef1f6}
-    body{background:radial-gradient(ellipse 90% 40% at 50% -10%,rgba(59,130,246,.12),transparent),#07080c;min-height:100vh}
-    #app{max-width:430px;margin:0 auto;padding:0 14px 40px}
-    .hidden{display:none!important}
-    .header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 12px;position:sticky;top:0;z-index:40;background:linear-gradient(to bottom,#07080c 80%,transparent)}
-    .brand{display:flex;align-items:center;gap:10px}
-    .brand-icon{width:38px!important;height:38px!important;max-width:38px!important;max-height:38px!important;border-radius:10px;object-fit:cover;border:1px solid #2a3142;display:block;flex-shrink:0}
-    .brand-name{font-size:16px;font-weight:700;line-height:1.15}
-    .brand-tag{font-size:10px;color:#60a5fa;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
-    .balance-box{display:flex;align-items:center;gap:8px;background:#12151c;border:1px solid #1e2430;border-radius:12px;padding:6px 6px 6px 12px}
-    .balance-info{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
-    .balance-label{font-size:9px;color:#5c657a;text-transform:uppercase}
-    .balance-val{font-size:13px;font-weight:700;color:#60a5fa}
-    .balance-plus{width:30px;height:30px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-size:18px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
-    .tabs{display:flex;gap:4px;background:#0d0f14;border:1px solid #1e2430;border-radius:12px;padding:4px;margin-bottom:16px}
-    .tab{flex:1;border:none;background:transparent;color:#5c657a;font-size:13px;font-weight:600;padding:10px 6px;border-radius:9px;cursor:pointer;font-family:inherit}
-    .tab.active{background:#12151c;color:#eef1f6;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-    .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:12px;font-weight:600;color:#8b93a7;text-transform:uppercase;letter-spacing:.4px}
-    .live{font-size:10px;background:rgba(59,130,246,.15);color:#60a5fa;padding:3px 8px;border-radius:6px;font-weight:700}
-    .list{display:flex;flex-direction:column;gap:8px}
-    .card{background:#12151c;border:1px solid #1e2430;border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer}
-    .card:active{background:#181c26;transform:scale(.985)}
-    .card .flag{width:42px;height:42px;background:#0d0f14;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
-    .card .info{flex:1;min-width:0}
-    .card .name{font-weight:600;font-size:15px;margin-bottom:3px}
-    .card .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:#5c657a}
-    .badge{font-size:10px;font-weight:600;padding:2px 6px;border-radius:5px}
-    .badge.ok{background:rgba(34,197,94,.12);color:#22c55e}
-    .badge.warn{background:rgba(239,68,68,.12);color:#ef4444}
-    .card .right{text-align:right;flex-shrink:0}
-    .card .price{font-weight:700;font-size:15px;color:#60a5fa}
-    .card .stock{font-size:11px;color:#5c657a;margin-top:2px}
-    .card .stock.out{color:#ef4444}
-    .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:flex-end;justify-content:center}
-    .sheet{width:100%;max-width:430px;background:#0d0f14;border:1px solid #1e2430;border-bottom:none;border-radius:20px 20px 0 0;padding:12px 18px 28px;position:relative}
-    .handle{width:36px;height:4px;background:#2a3142;border-radius:2px;margin:0 auto 14px}
-    .sheet-close{position:absolute;top:14px;right:14px;width:30px;height:30px;border:none;background:#12151c;color:#8b93a7;border-radius:50%;font-size:13px;cursor:pointer}
-    .sheet-flag{font-size:48px;text-align:center;margin-bottom:4px}
-    .sheet-title{text-align:center;font-size:20px;font-weight:700}
-    .sheet-code,.sheet-sub{text-align:center;color:#5c657a;font-size:13px;margin-bottom:16px}
-    .sheet-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
-    .st{background:#12151c;border:1px solid #1e2430;border-radius:10px;padding:10px 6px;text-align:center}
-    .st b{display:block;font-size:14px;margin-bottom:2px}
-    .st span{font-size:10px;color:#5c657a;text-transform:uppercase}
-    .sheet-desc{text-align:center;font-size:13px;color:#8b93a7;line-height:1.45;margin-bottom:16px}
-    .btn-main{width:100%;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 18px rgba(59,130,246,.35)}
-    .btn-main:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
-    .field-label{display:block;font-size:11px;color:#5c657a;text-transform:uppercase;letter-spacing:.3px;margin:12px 0 6px;font-weight:600}
-    .amount-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
-    .amt-btn{border:1px solid #1e2430;background:#12151c;color:#eef1f6;border-radius:8px;padding:10px 0;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
-    .amt-btn.active{border-color:#3b82f6;background:rgba(59,130,246,.15);color:#60a5fa}
-    .input{width:100%;background:#12151c;border:1px solid #1e2430;border-radius:10px;padding:12px 14px;color:#eef1f6;font-size:15px;font-family:inherit;outline:none}
-    .input:focus{border-color:#3b82f6}
-    .hint{text-align:center;font-size:11px;color:#5c657a;margin-top:10px}
-    .order{background:#12151c;border:1px solid #1e2430;border-radius:14px;padding:13px;margin-bottom:8px}
-    .order-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-    .order-id{font-weight:600;font-size:14px}
-    .status{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px}
-    .status.wait{background:rgba(234,179,8,.12);color:#eab308}
-    .status.done{background:rgba(34,197,94,.12);color:#22c55e}
-    .empty{text-align:center;padding:48px 16px;color:#5c657a}
-    .empty-ico{font-size:36px;margin-bottom:10px;opacity:.5}
-    .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-    .admin-card{background:#12151c;border:1px solid #1e2430;border-radius:14px;padding:16px 12px;color:#eef1f6;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:left}
-    .admin-content{background:#12151c;border:1px solid #1e2430;border-radius:14px;padding:14px;font-size:13px;color:#8b93a7;min-height:60px}
-    .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#181c26;border:1px solid #2a3142;color:#eef1f6;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:500;z-index:200;box-shadow:0 8px 28px rgba(0,0,0,.45);white-space:nowrap}
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div id="app">
 
     <header class="header">
-      <div class="brand">
-        <img src="icon.jpg" alt="qm" class="brand-icon" width="38" height="38" />
-        <div class="brand-text">
-          <div class="brand-name">qm shop</div>
-          <div class="brand-tag">numbers market</div>
-        </div>
-      </div>
-      <div class="balance-box" id="balanceBox">
-        <div class="balance-info">
-          <span class="balance-label">Баланс</span>
-          <span class="balance-val" id="balanceVal">0 ⭐</span>
-        </div>
-        <button type="button" class="balance-plus" id="topupBtn">+</button>
+      <img src="icon.jpg" alt="" class="brand-icon" width="40" height="40" />
+      <div>
+        <div class="brand-name">qm shop</div>
+        <div class="brand-tag">Виртуальные номера за Telegram Stars</div>
       </div>
     </header>
 
+    <div class="wallet" id="balanceBox">
+      <div>
+        <div class="wallet-label">Твой баланс</div>
+        <div class="wallet-val"><span id="balanceVal">0</span><span class="star">★</span></div>
+      </div>
+      <button type="button" class="wallet-btn" id="topupBtn">Пополнить</button>
+    </div>
+
     <nav class="tabs" id="mainTabs">
-      <button type="button" class="tab active" data-tab="shop">◈ Каталог</button>
-      <button type="button" class="tab" data-tab="orders">▤ Заказы</button>
-      <button type="button" class="tab hidden" data-tab="admin" id="adminTab">⚙ Админ</button>
+      <button type="button" class="tab active" data-tab="shop">Каталог</button>
+      <button type="button" class="tab" data-tab="orders">Заказы</button>
+      <button type="button" class="tab hidden" data-tab="admin" id="adminTab">Админ</button>
     </nav>
 
     <section id="shop" class="page">
       <div class="section-head">
         <span>Доступные номера</span>
-        <span class="live">LIVE</span>
       </div>
       <div id="countriesList" class="list"></div>
     </section>
@@ -114,7 +44,7 @@
     <section id="orders" class="page hidden">
       <div class="section-head"><span>Мои заказы</span></div>
       <div id="ordersList" class="list"></div>
-      <div id="ordersEmpty" class="empty">
+      <div id="ordersEmpty" class="empty hidden">
         <div class="empty-ico">📦</div>
         <p>Заказов пока нет</p>
       </div>
@@ -174,7 +104,7 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
