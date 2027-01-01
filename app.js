@@ -1,247 +1,146 @@
 (function () {
   const tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
-  try {
-    tg.setHeaderColor("#050a14");
-    tg.setBackgroundColor("#050a14");
-  } catch (_) {}
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#050a14"); tg.setBackgroundColor("#050a14"); } catch (_) {}
 
-  const SHOP = window.SHOP || { countries: {}, adminIds: [], promos: {} };
-  const BOT_USERNAME = "qm_shop888_bot";
-  const user = tg.initDataUnsafe?.user || null;
-  const userId = user?.id || 0;
-  const isAdmin = (SHOP.adminIds || []).includes(userId);
-
-  let currentCountry = null;
-  let balance = 0;
-
-  function $(id) { return document.getElementById(id); }
-  function show(el) { el && el.classList.remove("hidden"); }
-  function hide(el) { el && el.classList.add("hidden"); }
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  let state = { balance: 0, countries: {}, orders: [] };
+  let current = null, busy = false, timer;
 
   function toast(msg) {
-    const t = $("toast");
-    if (!t) return;
-    t.textContent = msg;
-    show(t);
-    setTimeout(() => hide(t), 2500);
+    $("toast").textContent = msg;
+    $("toast").classList.remove("hidden");
+    clearTimeout(timer);
+    timer = setTimeout(() => $("toast").classList.add("hidden"), 2500);
   }
 
-  function setBalance(v) {
-    balance = Math.max(0, parseInt(v, 10) || 0);
-    const el = $("balanceVal");
-    if (el) el.textContent = balance;
-    try {
-      tg.CloudStorage?.setItem("qm_balance", String(balance));
-    } catch (_) {}
+  async function api(path, body) {
+    const r = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: { "X-Init-Data": tg.initData, "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Ошибка сервера");
+    return j;
   }
 
-  // 1) баланс из URL ?bal=123 (бот передаёт при открытии)
-  try {
-    const params = new URLSearchParams(window.location.search || "");
-    const balUrl = params.get("bal");
-    if (balUrl !== null && balUrl !== "") {
-      setBalance(balUrl);
-    }
-  } catch (_) {}
-
-  // 2) баланс из start_param (startapp=bal_123)
-  try {
-    const sp = tg.initDataUnsafe?.start_param || "";
-    if (sp.startsWith("bal_")) {
-      setBalance(sp.slice(4));
-    }
-  } catch (_) {}
-
-  // 3) кэш CloudStorage
-  try {
-    tg.CloudStorage?.getItem("qm_balance", (err, val) => {
-      if (!err && val && balance === 0) setBalance(val);
-    });
-  } catch (_) {}
-
-  // 4) актуальные цены и наличие из ссылки бота: c=AR.139.5-BR.149.3
-  const stock = new URLSearchParams(window.location.search).get("c");
-  if (stock) {
-    const fresh = {};
-    stock.split("-").forEach((item) => {
-      const [code, price, available] = item.split(".");
-      const info = (SHOP.countries || {})[code];
-      if (info) fresh[code] = Object.assign(info, { price_stars: +price, available: +available });
-    });
-    SHOP.countries = fresh;
+  async function refresh() {
+    state = await api("/api/me");
+    render();
   }
 
-  if (isAdmin) show($("adminTab"));
-
-  // TABS
-  document.querySelectorAll(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
-      const name = tab.dataset.tab;
-      ["shop", "orders", "admin"].forEach((p) => {
-        const el = $(p);
-        if (el) el.classList.toggle("hidden", p !== name);
-      });
-      if (name === "orders") renderOrders();
-      if (name === "admin") {
-        const box = $("adminContent");
-        if (box) box.textContent = "Выбери раздел";
-      }
-    });
-  });
-
-  // COUNTRIES
-  function renderCountries() {
+  function render() {
+    $("balanceVal").textContent = state.balance;
     const list = $("countriesList");
-    if (!list) return;
     list.innerHTML = "";
-    const entries = Object.entries(SHOP.countries || {});
-    if (!entries.length) {
-      list.innerHTML = '<div class="empty"><p>Каталог пуст</p></div>';
-      return;
-    }
-    entries.forEach(([code, info]) => {
+    for (const [code, i] of Object.entries(state.countries)) {
       const card = document.createElement("button");
-      card.type = "button";
-      card.className = "sim" + (info.available > 0 ? "" : " sold");
+      card.className = "sim" + (i.available > 0 ? "" : " sold");
       card.onclick = () => openDetail(code);
-      const spOk = !info.has_spamblock;
       card.innerHTML =
-        '<span class="sim-top"><span class="sim-country">' + info.flag + ' ' + info.name + '</span>' +
-          '<span class="sim-chip" aria-hidden="true"></span></span>' +
-        '<span class="sim-number">' + info.code + ' <i>••• ••• ••</i></span>' +
-        '<span class="sim-bottom">' +
-          '<span class="badge ' + (spOk ? "ok" : "warn") + '">' + (spOk ? "Без спамблока" : "Со спамблоком") + '</span>' +
-          '<span class="stock">' + (info.available > 0 ? "в наличии " + info.available : "нет в наличии") + '</span>' +
-          '<span class="price">' + info.price_stars + ' ★</span>' +
-        '</span>';
+        `<span class="sim-top"><span class="sim-country">${esc(i.flag)} ${esc(i.name)}</span><span class="sim-chip"></span></span>` +
+        `<span class="sim-number">${esc(i.code)} <i>••• ••• ••</i></span>` +
+        `<span class="sim-bottom"><span class="badge ${i.has_spamblock ? "warn" : "ok"}">${i.has_spamblock ? "Со спамблоком" : "Без спамблока"}</span>` +
+        `<span>${i.available > 0 ? "в наличии " + i.available : "нет в наличии"}</span><span class="price">${i.price_stars} ★</span></span>`;
       list.appendChild(card);
-    });
+    }
+    const names = { waiting_code: ["wait", "Ожидает код"], completed: ["done", "Выдан"], cancelled: ["cancel", "Отменён"] };
+    $("ordersList").innerHTML = state.orders.map((o) => {
+      const i = state.countries[o.country] || {};
+      const [cls, label] = names[o.status] || ["wait", o.status];
+      return `<div class="order"><div class="order-top"><span class="order-id">#${o.id} ${esc(i.flag)} ${esc(i.name || o.country)}</span><span class="status ${cls}">${esc(label)}</span></div>` +
+        `<div class="order-row"><span class="l">Номер</span><span class="v">${esc(o.phone || "—")}</span></div>` +
+        `<div class="order-row"><span class="l">Код</span><span class="v">${esc(o.code || "—")}</span></div></div>`;
+    }).join("");
+    $("ordersEmpty").classList.toggle("hidden", state.orders.length > 0);
+    if (current) fillButton();
+  }
+
+  function fillButton() {
+    const i = state.countries[current];
+    if (!i) return;
+    const lack = i.price_stars - state.balance;
+    $("buyBtn").disabled = busy || i.available <= 0;
+    $("buyBtn").textContent = i.available <= 0 ? "Нет в наличии"
+      : lack > 0 ? `Пополнить на ${lack}★` : `Купить за ${i.price_stars}★`;
   }
 
   function openDetail(code) {
-    currentCountry = code;
-    const info = SHOP.countries[code];
-    if (!info) return;
-    $("dFlag").textContent = info.flag;
-    $("dName").textContent = info.name;
-    $("dCode").textContent = info.code;
-    $("dPrice").textContent = info.price_stars + "⭐";
-    $("dAvail").textContent = String(info.available);
-    $("dSp").textContent = info.has_spamblock ? "С СП" : "Без СП";
-    $("dSp").style.color = info.has_spamblock ? "#ff7a8a" : "#4be3a4";
-    $("dDesc").textContent = info.description || "";
-    const btn = $("buyBtn");
-    if (info.available > 0) {
-      btn.disabled = false;
-      btn.textContent = "Купить за " + info.price_stars + "⭐";
-    } else {
-      btn.disabled = true;
-      btn.textContent = "Нет в наличии";
-    }
-    show($("detailModal"));
+    current = code;
+    const i = state.countries[code];
+    $("dFlag").textContent = i.flag;
+    $("dName").textContent = i.name;
+    $("dCode").textContent = i.code;
+    $("dPrice").textContent = i.price_stars + "★";
+    $("dAvail").textContent = i.available;
+    $("dSp").textContent = i.has_spamblock ? "С СП" : "Без СП";
+    $("dDesc").textContent = i.description || "";
+    fillButton();
+    $("detailModal").classList.remove("hidden");
   }
 
-  $("closeDetail").onclick = () => hide($("detailModal"));
-  $("detailModal").addEventListener("click", (e) => {
-    if (e.target.id === "detailModal") hide($("detailModal"));
-  });
-
-  // BUY — через deep link в бота (надёжнее sendData)
-  $("buyBtn").onclick = () => {
-    if (!currentCountry) return;
-    const info = SHOP.countries[currentCountry];
-    if (!info || info.available <= 0) return;
-
-    toast("Счёт откроется в чате с ботом");
-    const link = "https://t.me/" + BOT_USERNAME + "?start=buy_" + currentCountry;
-    try {
-      tg.openTelegramLink(link);
-    } catch (_) {
-      window.location.href = link;
-    }
-  };
-
-  // TOPUP
-  $("topupBtn").onclick = () => {
-    $("topupAmount").value = "";
-    $("promoCode").value = "";
-    document.querySelectorAll(".amt-btn").forEach((b) => b.classList.remove("active"));
-    show($("topupModal"));
-  };
-  $("closeTopup").onclick = () => hide($("topupModal"));
-  $("topupModal").addEventListener("click", (e) => {
-    if (e.target.id === "topupModal") hide($("topupModal"));
-  });
-
-  document.querySelectorAll(".amt-btn").forEach((btn) => {
-    btn.onclick = () => {
-      document.querySelectorAll(".amt-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      $("topupAmount").value = btn.dataset.amt;
-    };
-  });
-
-  $("confirmTopup").onclick = () => {
-    const amount = parseInt($("topupAmount").value, 10);
-    if (!amount || amount < 1) {
-      toast("Введи сумму");
-      return;
-    }
-    const promo = ($("promoCode").value || "").trim().toUpperCase();
-    toast("Счёт на пополнение в чате с ботом");
-
-    let start = "topup_" + amount;
-    if (promo) start += "_" + promo;
-
-    const link = "https://t.me/" + BOT_USERNAME + "?start=" + start;
-    try {
-      tg.openTelegramLink(link);
-    } catch (_) {
-      window.location.href = link;
-    }
-  };
-
-  function renderOrders() {
-    const list = $("ordersList");
-    const empty = $("ordersEmpty");
-    if (!list) return;
-    list.innerHTML =
-      '<div class="order" style="text-align:center;padding:20px">' +
-      '<p style="color:#8b93a7;font-size:13px;line-height:1.5">' +
-      "История и коды приходят <b>в чат с ботом</b> после оплаты." +
-      "</p></div>";
-    if (empty) hide(empty);
-  }
-
-  document.querySelectorAll(".admin-card").forEach((btn) => {
-    btn.onclick = () => {
-      const type = btn.dataset.admin;
-      const box = $("adminContent");
-      if (!box) return;
-      if (type === "countries") {
-        let html = "<b>Страны</b><br><br>";
-        Object.entries(SHOP.countries || {}).forEach(([c, i]) => {
-          html += i.flag + " " + i.name + " — " + i.price_stars + "⭐ · " + i.available + " шт<br>";
-        });
-        html += '<br><span style="color:#5c657a">Цены и наличие меняй в боте</span>';
-        box.innerHTML = html;
-      } else if (type === "orders") {
-        box.innerHTML = "<b>Заказы</b><br><br><span style=\"color:#5c657a\">Выдача кодов — в боте → Админ → Заказы</span>";
-      } else if (type === "stats") {
-        box.innerHTML = "<b>Статистика</b><br><br><span style=\"color:#5c657a\">Смотри в боте</span>";
-      } else if (type === "promo") {
-        let html = "<b>Промокоды</b><br><br>";
-        Object.entries(SHOP.promos || {}).forEach(([k, v]) => {
-          html += "<code>" + k + "</code> — " + (v.desc || v.type) + "<br>";
-        });
-        box.innerHTML = html || "Нет промокодов";
+  // окно оплаты Stars открывается прямо поверх мини-аппа
+  async function pay(amount, promo) {
+    const before = state.balance;
+    const { link, credit } = await api("/api/topup", { amount, promo });
+    tg.openInvoice(link, async (status) => {
+      if (status !== "paid") return;
+      $("topupModal").classList.add("hidden");
+      toast("Оплата прошла, зачисляю…");
+      for (let n = 0; n < 20; n++) {
+        await new Promise((r) => setTimeout(r, 700));
+        await refresh().catch(() => {});
+        if (state.balance >= before + credit) return toast(`+${credit}★ на балансе`);
       }
-    };
+      toast("Зачисление задерживается, открой магазин позже");
+    });
+  }
+
+  async function guard(fn) {
+    if (busy) return;
+    busy = true;
+    try { await fn(); } catch (e) { toast(e.message); }
+    busy = false;
+    if (current) fillButton();
+  }
+
+  $("buyBtn").onclick = () => guard(async () => {
+    const i = state.countries[current];
+    const lack = i.price_stars - state.balance;
+    if (lack > 0) return pay(lack);
+    $("buyBtn").disabled = true;
+    await api("/api/buy", { code: current });
+    $("detailModal").classList.add("hidden");
+    await refresh();
+    document.querySelector('[data-tab="orders"]').click();
+    toast("Заказ оформлен");
   });
 
-  renderCountries();
+  $("topupBtn").onclick = () => {
+    $("topupAmount").value = $("promoCode").value = "";
+    $("topupModal").classList.remove("hidden");
+  };
+  document.querySelectorAll(".amt-btn").forEach((b) => (b.onclick = () => {
+    document.querySelectorAll(".amt-btn").forEach((x) => x.classList.toggle("active", x === b));
+    $("topupAmount").value = b.dataset.amt;
+  }));
+  $("confirmTopup").onclick = () => guard(async () => {
+    const amount = parseInt($("topupAmount").value, 10);
+    if (!amount || amount < 1) return toast("Введи сумму");
+    await pay(amount, $("promoCode").value);
+  });
+
+  for (const [modal, close] of [["detailModal", "closeDetail"], ["topupModal", "closeTopup"]]) {
+    $(close).onclick = () => $(modal).classList.add("hidden");
+    $(modal).onclick = (e) => { if (e.target.id === modal) $(modal).classList.add("hidden"); };
+  }
+  document.querySelectorAll(".tab").forEach((tab) => (tab.onclick = () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+    for (const p of ["shop", "orders"]) $(p).classList.toggle("hidden", p !== tab.dataset.tab);
+  }));
+
+  refresh().catch((e) => toast(e.message));
+  setInterval(() => document.hidden || refresh().catch(() => {}), 5000); // код появится сам
 })();

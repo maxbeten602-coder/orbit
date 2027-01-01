@@ -7,7 +7,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div id="app">
@@ -31,7 +31,6 @@
     <nav class="tabs" id="mainTabs">
       <button type="button" class="tab active" data-tab="shop">Каталог</button>
       <button type="button" class="tab" data-tab="orders">Заказы</button>
-      <button type="button" class="tab hidden" data-tab="admin" id="adminTab">Админ</button>
     </nav>
 
     <section id="shop" class="page">
@@ -48,17 +47,6 @@
         <div class="empty-ico">📦</div>
         <p>Заказов пока нет</p>
       </div>
-    </section>
-
-    <section id="admin" class="page hidden">
-      <div class="section-head"><span>Админ-панель</span></div>
-      <div class="admin-grid">
-        <button type="button" class="admin-card" data-admin="countries">📋 Страны</button>
-        <button type="button" class="admin-card" data-admin="orders">📬 Заказы</button>
-        <button type="button" class="admin-card" data-admin="stats">📊 Статистика</button>
-        <button type="button" class="admin-card" data-admin="promo">🏷 Промокоды</button>
-      </div>
-      <div id="adminContent" class="admin-content">Выбери раздел</div>
     </section>
 
     <!-- DETAIL -->
@@ -103,8 +91,6 @@
 
     <div id="toast" class="toast hidden"></div>
   </div>
-
-  <script src="data.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
