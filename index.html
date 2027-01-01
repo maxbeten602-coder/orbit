@@ -3,104 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Orbit Market</title>
+  <title>qm shop</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="style.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="icon.jpg" />
 </head>
 <body>
   <div id="app">
+
     <!-- HEADER -->
     <header class="header">
-      <div class="logo">
-        <div class="logo-icon">⬡</div>
-        <div>
-          <div class="logo-title">ORBIT</div>
-          <div class="logo-sub">MARKET</div>
+      <div class="brand">
+        <img src="icon.jpg" alt="qm" class="brand-icon" />
+        <div class="brand-text">
+          <div class="brand-name">qm shop</div>
+          <div class="brand-tag">numbers market</div>
         </div>
       </div>
-      <div class="header-right">
-        <div class="balance-pill" id="userBadge">
-          <span class="dot"></span>
-          <span id="userName">Guest</span>
+      <div class="balance-box" id="balanceBox">
+        <div class="balance-info">
+          <span class="balance-label">Баланс</span>
+          <span class="balance-val" id="balanceVal">0 ⭐</span>
         </div>
+        <button class="balance-plus" id="topupBtn" title="Пополнить">+</button>
       </div>
     </header>
 
     <!-- TABS -->
-    <div class="tabs">
-      <button class="tab active" data-tab="shop">
-        <span class="tab-icon">◈</span>
-        <span>Каталог</span>
-      </button>
-      <button class="tab" data-tab="orders">
-        <span class="tab-icon">▤</span>
-        <span>Заказы</span>
-      </button>
-    </div>
+    <nav class="tabs" id="mainTabs">
+      <button class="tab active" data-tab="shop">Каталог</button>
+      <button class="tab" data-tab="orders">Заказы</button>
+      <button class="tab hidden" data-tab="admin" id="adminTab">Админ</button>
+    </nav>
 
     <!-- SHOP -->
     <section id="shop" class="page">
-      <div class="section-title">
+      <div class="section-head">
         <span>Доступные номера</span>
-        <span class="badge-live">LIVE</span>
+        <span class="live">LIVE</span>
       </div>
-      <div id="countriesList" class="countries-grid"></div>
+      <div id="countriesList" class="list"></div>
     </section>
-
-    <!-- DETAIL MODAL -->
-    <div id="detailOverlay" class="overlay hidden">
-      <div class="detail-sheet">
-        <div class="sheet-handle"></div>
-        <button class="close-sheet" id="closeDetail">✕</button>
-        
-        <div class="detail-flag" id="dFlag">🇦🇷</div>
-        <h2 class="detail-name" id="dName">Аргентина</h2>
-        <div class="detail-code" id="dCode">+54</div>
-
-        <div class="detail-stats">
-          <div class="stat">
-            <div class="stat-val" id="dPrice">139⭐</div>
-            <div class="stat-label">Цена</div>
-          </div>
-          <div class="stat">
-            <div class="stat-val" id="dAvail">5</div>
-            <div class="stat-label">В наличии</div>
-          </div>
-          <div class="stat">
-            <div class="stat-val" id="dSp">Без СП</div>
-            <div class="stat-label">Статус</div>
-          </div>
-        </div>
-
-        <p class="detail-desc" id="dDesc"></p>
-
-        <button class="btn-primary" id="buyBtn">
-          <span class="btn-icon">⚡</span>
-          <span id="buyBtnText">Купить за 139⭐</span>
-        </button>
-        <p class="secure-note">Оплата через Telegram Stars · Мгновенная выдача</p>
-      </div>
-    </div>
 
     <!-- ORDERS -->
     <section id="orders" class="page hidden">
-      <div class="section-title">
-        <span>Мои заказы</span>
-      </div>
-      <div id="ordersList"></div>
-      <div id="ordersEmpty" class="empty-state hidden">
-        <div class="empty-icon">◌</div>
+      <div class="section-head"><span>Мои заказы</span></div>
+      <div id="ordersList" class="list"></div>
+      <div id="ordersEmpty" class="empty">
+        <div class="empty-ico">📦</div>
         <p>Заказов пока нет</p>
-        <button class="btn-secondary" id="goShopBtn">Перейти в каталог</button>
       </div>
     </section>
 
-    <!-- TOAST -->
-    <div id="toast" class="toast hidden">
-      <span id="toastText">Готово</span>
+    <!-- ADMIN -->
+    <section id="admin" class="page hidden">
+      <div class="section-head"><span>Админ-панель</span></div>
+      <div class="admin-grid">
+        <button class="admin-card" data-admin="countries">📋 Страны</button>
+        <button class="admin-card" data-admin="orders">📬 Заказы</button>
+        <button class="admin-card" data-admin="stats">📊 Статистика</button>
+        <button class="admin-card" data-admin="promo">🏷 Промокоды</button>
+      </div>
+      <div id="adminContent" class="admin-content"></div>
+    </section>
+
+    <!-- DETAIL SHEET -->
+    <div id="detailModal" class="modal hidden">
+      <div class="sheet">
+        <div class="handle"></div>
+        <button class="sheet-close" id="closeDetail">✕</button>
+        <div class="sheet-flag" id="dFlag">🇦🇷</div>
+        <h2 class="sheet-title" id="dName">Аргентина</h2>
+        <div class="sheet-code" id="dCode">+54</div>
+        <div class="sheet-stats">
+          <div class="st"><b id="dPrice">139⭐</b><span>Цена</span></div>
+          <div class="st"><b id="dAvail">5</b><span>Наличие</span></div>
+          <div class="st"><b id="dSp">Без СП</b><span>Статус</span></div>
+        </div>
+        <p class="sheet-desc" id="dDesc"></p>
+        <button class="btn-main" id="buyBtn">Купить</button>
+      </div>
     </div>
+
+    <!-- TOPUP SHEET -->
+    <div id="topupModal" class="modal hidden">
+      <div class="sheet">
+        <div class="handle"></div>
+        <button class="sheet-close" id="closeTopup">✕</button>
+        <h2 class="sheet-title" style="margin-top:8px">Пополнение</h2>
+        <p class="sheet-sub">Пополни баланс звёздами</p>
+
+        <label class="field-label">Сумма (⭐)</label>
+        <div class="amount-row">
+          <button class="amt-btn" data-amt="50">50</button>
+          <button class="amt-btn" data-amt="100">100</button>
+          <button class="amt-btn" data-amt="200">200</button>
+          <button class="amt-btn" data-amt="500">500</button>
+        </div>
+        <input type="number" id="topupAmount" class="input" placeholder="Или введи сумму" min="1" inputmode="numeric" />
+
+        <label class="field-label">Промокод (если есть)</label>
+        <input type="text" id="promoCode" class="input" placeholder="PROMO" maxlength="20" />
+
+        <button class="btn-main" id="confirmTopup" style="margin-top:16px">Пополнить</button>
+        <p class="hint">Откроется окно оплаты Telegram Stars</p>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
   </div>
 
   <script src="data.js"></script>

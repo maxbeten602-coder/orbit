@@ -1,168 +1,227 @@
-const tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
-tg.setHeaderColor('#0a0a0b');
-tg.setBackgroundColor('#0a0a0b');
-tg.enableClosingConfirmation();
+(function () {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor("#07080c");
+  tg.setBackgroundColor("#07080c");
 
-const countries = window.SHOP_DATA?.countries || {};
-let currentCountry = null;
-const user = tg.initDataUnsafe?.user;
-const userId = user?.id || 0;
+  const SHOP = window.SHOP || { countries: {}, adminIds: [], promos: {} };
+  const user = tg.initDataUnsafe?.user || null;
+  const userId = user?.id || 0;
+  const isAdmin = SHOP.adminIds.includes(userId);
 
-// ===== INIT =====
-if (user) {
-  const name = user.username ? '@' + user.username : (user.first_name || 'User');
-  document.getElementById('userName').textContent = name;
-}
+  let currentCountry = null;
+  let balance = 0;
 
-// ===== RENDER =====
-function renderCountries() {
-  const list = document.getElementById('countriesList');
-  list.innerHTML = '';
+  // ===== UI helpers =====
+  function $(id) { return document.getElementById(id); }
+  function show(el) { el?.classList.remove("hidden"); }
+  function hide(el) { el?.classList.add("hidden"); }
 
-  const entries = Object.entries(countries);
-  if (entries.length === 0) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">◌</div><p>Каталог пуст</p></div>';
-    return;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    show(t);
+    setTimeout(() => hide(t), 2200);
   }
 
-  entries.forEach(([code, info]) => {
-    const card = document.createElement('div');
-    card.className = 'country-card';
-    card.onclick = () => openDetail(code);
+  function setBalance(v) {
+    balance = v;
+    $("balanceVal").textContent = balance + " ⭐";
+    try {
+      tg.CloudStorage?.setItem("qm_balance", String(balance));
+    } catch (_) {}
+  }
 
-    const spClass = info.has_spamblock ? 'warn' : 'ok';
-    const spText = info.has_spamblock ? 'С СП' : 'Без СП';
-    const stockClass = info.available > 0 ? '' : 'out';
-    const stockText = info.available > 0 ? `${info.available} шт` : 'Нет';
+  // load cached balance
+  try {
+    tg.CloudStorage?.getItem("qm_balance", (err, val) => {
+      if (!err && val) setBalance(parseInt(val, 10) || 0);
+    });
+  } catch (_) {}
 
-    card.innerHTML = `
-      <div class="flag">${info.flag}</div>
-      <div class="info">
-        <div class="name">${info.name}</div>
-        <div class="meta">
-          <span>${info.code}</span>
-          <span class="sp-badge ${spClass}">${spText}</span>
+  // ===== ADMIN TAB =====
+  if (isAdmin) {
+    show($("adminTab"));
+  }
+
+  // ===== TABS =====
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const name = tab.dataset.tab;
+      ["shop", "orders", "admin"].forEach((p) => {
+        const el = $(p);
+        if (el) el.classList.toggle("hidden", p !== name);
+      });
+      if (name === "orders") renderOrders();
+      if (name === "admin") renderAdminHome();
+    });
+  });
+
+  // ===== COUNTRIES =====
+  function renderCountries() {
+    const list = $("countriesList");
+    list.innerHTML = "";
+    const entries = Object.entries(SHOP.countries || {});
+    if (!entries.length) {
+      list.innerHTML = '<div class="empty"><p>Каталог пуст</p></div>';
+      return;
+    }
+    entries.forEach(([code, info]) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.onclick = () => openDetail(code);
+      const spOk = !info.has_spamblock;
+      card.innerHTML = `
+        <div class="flag">${info.flag}</div>
+        <div class="info">
+          <div class="name">${info.name}</div>
+          <div class="meta">
+            <span>${info.code}</span>
+            <span class="badge ${spOk ? "ok" : "warn"}">${spOk ? "Без СП" : "С СП"}</span>
+          </div>
         </div>
-      </div>
-      <div class="right">
-        <div class="price">${info.price_stars}⭐</div>
-        <div class="stock ${stockClass}">${stockText}</div>
+        <div class="right">
+          <div class="price">${info.price_stars}⭐</div>
+          <div class="stock ${info.available > 0 ? "" : "out"}">${info.available > 0 ? info.available + " шт" : "Нет"}</div>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function openDetail(code) {
+    currentCountry = code;
+    const info = SHOP.countries[code];
+    if (!info) return;
+    $("dFlag").textContent = info.flag;
+    $("dName").textContent = info.name;
+    $("dCode").textContent = info.code;
+    $("dPrice").textContent = info.price_stars + "⭐";
+    $("dAvail").textContent = info.available;
+    $("dSp").textContent = info.has_spamblock ? "С СП" : "Без СП";
+    $("dSp").style.color = info.has_spamblock ? "var(--red)" : "var(--green)";
+    $("dDesc").textContent = info.description || "";
+    const btn = $("buyBtn");
+    if (info.available > 0) {
+      btn.disabled = false;
+      btn.textContent = "Купить за " + info.price_stars + "⭐";
+    } else {
+      btn.disabled = true;
+      btn.textContent = "Нет в наличии";
+    }
+    show($("detailModal"));
+  }
+
+  $("closeDetail").onclick = () => hide($("detailModal"));
+  $("detailModal").addEventListener("click", (e) => {
+    if (e.target.id === "detailModal") hide($("detailModal"));
+  });
+
+  $("buyBtn").onclick = () => {
+    if (!currentCountry) return;
+    const info = SHOP.countries[currentCountry];
+    if (!info || info.available <= 0) return;
+    sendToBot({ action: "buy", country: currentCountry, price: info.price_stars });
+    toast("Счёт отправлен в чат");
+    setTimeout(() => { try { tg.close(); } catch (_) {} }, 500);
+  };
+
+  // ===== TOPUP =====
+  $("topupBtn").onclick = () => {
+    $("topupAmount").value = "";
+    $("promoCode").value = "";
+    document.querySelectorAll(".amt-btn").forEach((b) => b.classList.remove("active"));
+    show($("topupModal"));
+  };
+  $("closeTopup").onclick = () => hide($("topupModal"));
+  $("topupModal").addEventListener("click", (e) => {
+    if (e.target.id === "topupModal") hide($("topupModal"));
+  });
+
+  document.querySelectorAll(".amt-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".amt-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      $("topupAmount").value = btn.dataset.amt;
+    };
+  });
+
+  $("confirmTopup").onclick = () => {
+    const amount = parseInt($("topupAmount").value, 10);
+    if (!amount || amount < 1) {
+      toast("Введи сумму");
+      return;
+    }
+    const promo = ($("promoCode").value || "").trim().toUpperCase();
+    sendToBot({ action: "topup", amount, promo });
+    toast("Открываем оплату...");
+    setTimeout(() => { try { tg.close(); } catch (_) {} }, 400);
+  };
+
+  // ===== ORDERS =====
+  function renderOrders() {
+    const list = $("ordersList");
+    const empty = $("ordersEmpty");
+    list.innerHTML = `
+      <div class="order" style="text-align:center;padding:20px">
+        <p style="color:var(--muted);font-size:13px;line-height:1.5">
+          История и коды приходят <b>в чат с ботом</b> после оплаты.
+        </p>
       </div>
     `;
-    list.appendChild(card);
-  });
-}
-
-function openDetail(code) {
-  currentCountry = code;
-  const info = countries[code];
-  if (!info) return;
-
-  document.getElementById('dFlag').textContent = info.flag;
-  document.getElementById('dName').textContent = info.name;
-  document.getElementById('dCode').textContent = info.code;
-  document.getElementById('dPrice').textContent = info.price_stars + '⭐';
-  document.getElementById('dAvail').textContent = info.available;
-  document.getElementById('dSp').textContent = info.has_spamblock ? 'С СП' : 'Без СП';
-  document.getElementById('dSp').style.color = info.has_spamblock ? 'var(--danger)' : 'var(--accent)';
-  document.getElementById('dDesc').textContent = info.description || '';
-
-  const btn = document.getElementById('buyBtn');
-  const btnText = document.getElementById('buyBtnText');
-  if (info.available > 0) {
-    btn.disabled = false;
-    btnText.textContent = `Купить за ${info.price_stars}⭐`;
-  } else {
-    btn.disabled = true;
-    btnText.textContent = 'Нет в наличии';
+    hide(empty);
   }
 
-  document.getElementById('detailOverlay').classList.remove('hidden');
-}
+  // ===== ADMIN =====
+  function renderAdminHome() {
+    $("adminContent").innerHTML = '<p style="color:var(--dim)">Выбери раздел выше</p>';
+  }
 
-function closeDetail() {
-  document.getElementById('detailOverlay').classList.add('hidden');
-  currentCountry = null;
-}
-
-document.getElementById('closeDetail').onclick = closeDetail;
-document.getElementById('detailOverlay').addEventListener('click', (e) => {
-  if (e.target.id === 'detailOverlay') closeDetail();
-});
-
-// ===== BUY =====
-document.getElementById('buyBtn').onclick = () => {
-  if (!currentCountry) return;
-  const info = countries[currentCountry];
-  if (!info || info.available <= 0) return;
-
-  // Отправляем данные боту через WebApp
-  const payload = JSON.stringify({
-    action: 'buy',
-    country: currentCountry,
-    price: info.price_stars,
-    user_id: userId
+  document.querySelectorAll(".admin-card").forEach((btn) => {
+    btn.onclick = () => {
+      const type = btn.dataset.admin;
+      const box = $("adminContent");
+      if (type === "countries") {
+        let html = "<b>Страны</b><br><br>";
+        Object.entries(SHOP.countries).forEach(([c, i]) => {
+          html += `${i.flag} ${i.name} — ${i.price_stars}⭐ · ${i.available} шт<br>`;
+        });
+        html += '<br><span style="color:var(--dim)">Управление наличием и ценами — в боте</span>';
+        box.innerHTML = html;
+      } else if (type === "orders") {
+        box.innerHTML = '<b>Активные заказы</b><br><br><span style="color:var(--dim)">Список и выдача кодов — в боте (Админ-панель → Активные заказы)</span>';
+      } else if (type === "stats") {
+        box.innerHTML = '<b>Статистика</b><br><br><span style="color:var(--dim)">Подробная статистика доступна в боте</span>';
+      } else if (type === "promo") {
+        let html = "<b>Промокоды</b><br><br>";
+        Object.entries(SHOP.promos || {}).forEach(([k, v]) => {
+          html += `<code>${k}</code> — ${v.desc}<br>`;
+        });
+        box.innerHTML = html || "Нет промокодов";
+      }
+    };
   });
 
-  try {
-    tg.sendData(payload);
-    // После sendData Mini App обычно закрывается
-    showToast('Счёт отправлен в чат с ботом');
-    setTimeout(() => {
-      try { tg.close(); } catch (_) {}
-    }, 600);
-  } catch (e) {
-    // Фоллбек — deep link
-    const botUsername = 'qm_shop888_bot'; // ← твой бот
-    tg.openTelegramLink(`https://t.me/${botUsername}?start=buy_${currentCountry}`);
+  // ===== SEND TO BOT =====
+  function sendToBot(payload) {
+    payload.user_id = userId;
+    const str = JSON.stringify(payload);
+    try {
+      tg.sendData(str);
+    } catch (e) {
+      // fallback deep link
+      const bot = "qm_shop888_bot";
+      if (payload.action === "buy") {
+        tg.openTelegramLink(`https://t.me/${bot}?start=buy_${payload.country}`);
+      } else if (payload.action === "topup") {
+        tg.openTelegramLink(`https://t.me/${bot}?start=topup_${payload.amount}`);
+      }
+    }
   }
-};
 
-// ===== TABS =====
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.onclick = () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    const name = tab.dataset.tab;
-    document.getElementById('shop').classList.toggle('hidden', name !== 'shop');
-    document.getElementById('orders').classList.toggle('hidden', name !== 'orders');
-    if (name === 'orders') renderOrders();
-  };
-});
-
-document.getElementById('goShopBtn')?.addEventListener('click', () => {
-  document.querySelector('.tab[data-tab="shop"]').click();
-});
-
-// ===== ORDERS (локальные + подсказка) =====
-function renderOrders() {
-  const list = document.getElementById('ordersList');
-  const empty = document.getElementById('ordersEmpty');
-  
-  // В статическом режиме заказы живут в боте.
-  // Показываем подсказку.
-  list.innerHTML = `
-    <div class="order-card" style="text-align:center;padding:24px;">
-      <p style="color:var(--text2);font-size:13px;line-height:1.5;margin-bottom:12px;">
-        История заказов и коды приходят <b>в чат с ботом</b>.
-      </p>
-      <p style="color:var(--text3);font-size:12px;">
-        После оплаты бот пришлёт номер и код прямо в личные сообщения.
-      </p>
-    </div>
-  `;
-  empty.classList.add('hidden');
-}
-
-// ===== TOAST =====
-function showToast(text) {
-  const el = document.getElementById('toast');
-  document.getElementById('toastText').textContent = text;
-  el.classList.remove('hidden');
-  setTimeout(() => el.classList.add('hidden'), 2500);
-}
-
-// ===== START =====
-renderCountries();
+  // ===== START =====
+  renderCountries();
+})();

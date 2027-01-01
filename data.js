@@ -1,5 +1,6 @@
-// Каталог номеров — редактируй здесь или через бота (бот главнее)
-window.SHOP_DATA = {
+window.SHOP = {
+  name: "qm shop",
+  adminIds: [9104737633],
   countries: {
     AR: {
       name: "Аргентина",
@@ -8,8 +9,7 @@ window.SHOP_DATA = {
       price_stars: 139,
       has_spamblock: false,
       available: 5,
-      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете",
-      duration_days: 1
+      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете"
     },
     BR: {
       name: "Бразилия",
@@ -18,8 +18,7 @@ window.SHOP_DATA = {
       price_stars: 149,
       has_spamblock: false,
       available: 3,
-      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете",
-      duration_days: 1
+      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете"
     },
     US: {
       name: "США",
@@ -28,8 +27,7 @@ window.SHOP_DATA = {
       price_stars: 199,
       has_spamblock: true,
       available: 2,
-      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете",
-      duration_days: 1
+      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете"
     },
     DE: {
       name: "Германия",
@@ -38,8 +36,7 @@ window.SHOP_DATA = {
       price_stars: 169,
       has_spamblock: false,
       available: 4,
-      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете",
-      duration_days: 1
+      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете"
     },
     NL: {
       name: "Нидерланды",
@@ -48,8 +45,11 @@ window.SHOP_DATA = {
       price_stars: 159,
       has_spamblock: false,
       available: 6,
-      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете",
-      duration_days: 1
+      description: "Желательно заходить с VPN/Proxy той страны, которую покупаете"
     }
+  },
+  promos: {
+    "WELCOME10": { type: "percent", value: 10, desc: "-10%" },
+    "BONUS50": { type: "bonus", value: 50, desc: "+50⭐ бонус" }
   }
 };
