@@ -29,14 +29,35 @@
   }
 
   function setBalance(v) {
-    balance = v;
+    balance = Math.max(0, parseInt(v, 10) || 0);
     const el = $("balanceVal");
     if (el) el.textContent = balance + " ⭐";
+    try {
+      tg.CloudStorage?.setItem("qm_balance", String(balance));
+    } catch (_) {}
   }
 
+  // 1) баланс из URL ?bal=123 (бот передаёт при открытии)
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const balUrl = params.get("bal");
+    if (balUrl !== null && balUrl !== "") {
+      setBalance(balUrl);
+    }
+  } catch (_) {}
+
+  // 2) баланс из start_param (startapp=bal_123)
+  try {
+    const sp = tg.initDataUnsafe?.start_param || "";
+    if (sp.startsWith("bal_")) {
+      setBalance(sp.slice(4));
+    }
+  } catch (_) {}
+
+  // 3) кэш CloudStorage
   try {
     tg.CloudStorage?.getItem("qm_balance", (err, val) => {
-      if (!err && val) setBalance(parseInt(val, 10) || 0);
+      if (!err && val && balance === 0) setBalance(val);
     });
   } catch (_) {}
 
